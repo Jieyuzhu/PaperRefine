@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InfoGuard · 综合信息甄别系统</title>
+<meta name="description" content="AI驱动的综合性信息甄别平台，识别AI生成图片、分析推文可信度、验证视频真实性">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ─── SIDEBAR ─── -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🛡️</div>
+      <div class="logo-text">InfoGuard<span>综合信息甄别系统</span></div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">主菜单</div>
+      <div class="nav-item active" data-page="dashboard" id="nav-dashboard">
+        <span class="nav-icon">📊</span><span class="nav-label">综合仪表盘</span>
+      </div>
+      <div class="nav-section-label">检测工具</div>
+      <div class="nav-item" data-page="image" id="nav-image">
+        <span class="nav-icon">🖼️</span><span class="nav-label">AI图片检测</span>
+      </div>
+      <div class="nav-item" data-page="tweet" id="nav-tweet">
+        <span class="nav-icon">🐦</span><span class="nav-label">推文可信度分析</span>
+      </div>
+      <div class="nav-item" data-page="video" id="nav-video">
+        <span class="nav-icon">🎬</span><span class="nav-label">视频真实性验证</span>
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="font-size:12px; color:var(--text-muted);">
+        <span class="nav-icon">ℹ️</span><span class="nav-label">v1.0.0 · 演示版本</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── MAIN ─── -->
+  <div class="main-area">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="sidebar-toggle">☰</button>
+        <span id="page-title">综合仪表盘</span>
+      </div>
+      <div class="topbar-right">
+        <span class="status-dot">系统运行正常</span>
+        <span class="topbar-time" id="clock"></span>
+      </div>
+    </div>
+
+    <div class="content-area">
+
+      <!-- ══════ DASHBOARD PAGE ══════ -->
+      <div class="page page-active" id="page-dashboard">
+        <div class="dashboard-grid">
+          <div class="stat-card c-purple">
+            <div class="stat-icon">🔍</div>
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-label">累计检测次数</div>
+            <div class="stat-change">↑ 12% 较昨日</div>
+          </div>
+          <div class="stat-card c-green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="stat-real">0</div>
+            <div class="stat-label">验证为真实内容</div>
+            <div class="stat-change">↑ 8% 较昨日</div>
+          </div>
+          <div class="stat-card c-red">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-value" id="stat-fake">0</div>
+            <div class="stat-label">识别为虚假内容</div>
+            <div class="stat-change">↓ 3% 较昨日</div>
+          </div>
+          <div class="stat-card c-yellow">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-value" id="stat-uncertain">0</div>
+            <div class="stat-label">待核实内容</div>
+            <div class="stat-change">→ 持平</div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="glass-card">
+            <div class="card-title">📈 本周检测趋势</div>
+            <div class="chart-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div>总检测量</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>虚假内容</div>
+            </div>
+            <canvas id="trend-chart" width="500" height="180"></canvas>
+          </div>
+          <div class="glass-card">
+            <div class="card-title">📂 内容类型分布</div>
+            <canvas id="type-chart" width="250" height="180"></canvas>
+          </div>
+        </div>
+
+        <div class="bottom-row">
+          <div class="glass-card">
+            <div class="card-title">✅ 已验证真实信息</div>
+            <div id="verified-feed" style="max-height:320px; overflow-y:auto;"></div>
+          </div>
+          <div class="glass-card">
+            <div class="card-title">🕑 最近检测记录</div>
+            <div id="history-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ IMAGE PAGE ══════ -->
+      <div class="page page-hidden" id="page-image">
+        <div class="module-layout">
+          <div class="module-left">
+            <div class="glass-card">
+              <div class="card-title">🖼️ 上传待检测图片</div>
+              <div class="drop-zone" id="img-dropzone">
+                <img id="img-preview" alt="预览">
+                <div id="img-drop-placeholder">
+                  <div class="drop-icon">🖼️</div>
+                  <div class="drop-title">拖拽图片至此 或 点击上传</div>
+                  <div class="drop-hint">支持 JPG、PNG、WebP、GIF · 最大 20MB</div>
+                </div>
+                <input type="file" id="img-file-input" accept="image/*" style="display:none">
+              </div>
+              <div class="file-info-row" id="img-file-info"></div>
+              <div style="margin-top:12px;" class="btn-row">
+                <button class="btn btn-primary" id="img-analyze-btn" disabled>🔍 开始检测</button>
+                <button class="btn btn-ghost" id="img-clear-btn">✕ 清除</button>
+              </div>
+            </div>
+            <div class="glass-card">
+              <div class="card-title">💡 检测说明</div>
+              <div style="font-size:13px; color:var(--text-secondary); line-height:1.8;">
+                <p>本模块支持检测以下 AI 生成图片模型：</p>
+                <p style="margin-top:8px;">• <strong style="color:#e2e8f0;">GPT Image 2</strong> (OpenAI)</p>
+                <p>• <strong style="color:#e2e8f0;">Gemini Imagen</strong> (Google)</p>
+                <p>• <strong style="color:#e2e8f0;">Midjourney</strong> / <strong style="color:#e2e8f0;">DALL-E 3</strong></p>
+                <p>• <strong style="color:#e2e8f0;">Stable Diffusion</strong> 等主流模型</p>
+                <p style="margin-top:10px; color:var(--text-muted);">分析维度包括：像素噪声模式、色彩分布、边缘一致性、EXIF元数据及AI生成特征。</p>
+              </div>
+            </div>
+          </div>
+          <div class="module-right">
+            <div class="progress-area" id="img-progress-area">
+              <div class="card-title">⚙️ 正在分析...</div>
+              <div class="progress-step-text" id="img-progress-text">初始化分析引擎...</div>
+              <div class="progress-bar-wrap"><div class="progress-bar" id="img-progress-bar"></div></div>
+              <div class="progress-pct" id="img-progress-pct">0%</div>
+            </div>
+            <div class="result-area glass-card" id="img-result-area">
+              <div class="result-header">
+                <canvas id="img-donut-chart" width="90" height="90"></canvas>
+                <div class="result-meta">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:13px; color:var(--text-secondary);">AI生成概率</span>
+                    <span class="score-badge" id="img-ai-score-label"></span>
+                  </div>
+                  <div class="result-desc" id="img-overall-desc"></div>
+                </div>
+              </div>
+              <div class="section-divider"></div>
+              <div class="charts-duo">
+                <div class="chart-box">
+                  <div class="section-title">多维特征分析</div>
+                  <canvas id="img-radar-chart" width="200" height="200"></canvas>
+                </div>
+                <div>
+                  <div class="section-title">AI模型匹配概率</div>
+                  <div id="img-model-list"></div>
+                </div>
+              </div>
+              <div class="section-divider"></div>
+              <div class="section-title">⚠️ 可疑特征标注</div>
+              <div id="img-suspect-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ TWEET PAGE ══════ -->
+      <div class="page page-hidden" id="page-tweet">
+        <div class="module-layout">
+          <div class="module-left">
+            <div class="glass-card">
+              <div class="card-title">🐦 输入推文内容</div>
+              <div class="tweet-input-wrap">
+                <textarea id="tweet-input" placeholder="粘贴需要分析的推文内容…&#10;&#10;支持中英文，建议输入完整推文（含话题标签、引用等）以获得更准确的分析结果。"></textarea>
+              </div>
+              <div class="char-count">已输入 <span id="tweet-char-count">0</span> 字</div>
+              <div class="tweet-examples">
+                <div class="tweet-examples-label">📌 快速示例（点击加载）：</div>
+                <button class="tweet-example-btn" data-text="BREAKING!! 政府秘密向饮用水中添加5G芯片！！！转发扩散！！！大家赶快告诉亲人朋友！！！#真相 #觉醒 #5G #秘密">虚假谣言示例</button>
+                <button class="tweet-example-btn" data-text="据世卫组织最新报告，2025年全球疫苗接种覆盖率达72%，儿童死亡率较10年前下降31%。完整报告见官网链接。">可靠信息示例</button>
+                <button class="tweet-example-btn" data-text="今天股市暴跌！某知情人士透露明天将有重大政策出台，建议立刻买入XXX股票，千万不要错过！#股市 #内部消息 #赚钱">金融谣言示例</button>
+              </div>
+              <div class="btn-row" style="margin-top:14px;">
+                <button class="btn btn-primary" id="tweet-analyze-btn" disabled>🔍 分析可信度</button>
+                <button class="btn btn-ghost" id="tweet-clear-btn">✕ 清除</button>
+              </div>
+            </div>
+            <div class="glass-card">
+              <div class="card-title">💡 分析说明</div>
+              <div style="font-size:13px; color:var(--text-secondary); line-height:1.8;">
+                <p>• <strong style="color:#e2e8f0;">语言模式分析</strong>：识别情绪化、极端化表达</p>
+                <p>• <strong style="color:#e2e8f0;">来源可靠性</strong>：评估发布账号信誉</p>
+                <p>• <strong style="color:#e2e8f0;">事实核查</strong>：比对已知虚假信息库</p>
+                <p>• <strong style="color:#e2e8f0;">传播模式</strong>：分析话题标签与传播意图</p>
+                <p>• <strong style="color:#e2e8f0;">情感分析</strong>：检测煽动性与极端情绪</p>
+              </div>
+            </div>
+          </div>
+          <div class="module-right">
+            <div class="progress-area" id="tweet-progress-area">
+              <div class="card-title">⚙️ 正在分析...</div>
+              <div class="progress-step-text" id="tweet-progress-text">初始化分析引擎...</div>
+              <div class="progress-bar-wrap"><div class="progress-bar" id="tweet-progress-bar"></div></div>
+              <div class="progress-pct" id="tweet-progress-pct">0%</div>
+            </div>
+            <div class="result-area glass-card" id="tweet-result-area">
+              <div class="result-header">
+                <canvas id="tweet-donut-chart" width="90" height="90"></canvas>
+                <div class="result-meta">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:28px; font-weight:800;" id="tweet-cred-score">--</span>
+                    <span style="font-size:13px; color:var(--text-secondary);">可信度评分</span>
+                    <span class="score-badge" id="tweet-cred-label"></span>
+                  </div>
+                  <div class="result-desc" id="tweet-overall-desc"></div>
+                  <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:12px; color:var(--text-muted);">情感倾向：</span>
+                    <span class="tag" id="tweet-sentiment">--</span>
+                  </div>
+                </div>
+              </div>
+              <div class="section-divider"></div>
+              <div class="charts-duo">
+                <div class="chart-box">
+                  <div class="section-title">综合评估雷达图</div>
+                  <canvas id="tweet-radar-chart" width="200" height="200"></canvas>
+                </div>
+                <div>
+                  <div class="section-title">各维度评分</div>
+                  <div id="tweet-factor-list"></div>
+                </div>
+              </div>
+              <div class="section-divider"></div>
+              <div class="section-title">⚠️ 风险特征标注</div>
+              <div id="tweet-risk-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ VIDEO PAGE ══════ -->
+      <div class="page page-hidden" id="page-video">
+        <div class="module-layout">
+          <div class="module-left">
+            <div class="glass-card">
+              <div class="card-title">🎬 上传待验证视频</div>
+              <div class="drop-zone" id="video-dropzone">
+                <video id="video-preview" controls style="display:none;max-height:220px;width:100%;"></video>
+                <div id="video-drop-placeholder">
+                  <div class="drop-icon">🎬</div>
+                  <div class="drop-title">拖拽视频至此 或 点击上传</div>
+                  <div class="drop-hint">支持 MP4、WebM、MOV · 最大 200MB</div>
+                </div>
+                <input type="file" id="video-file-input" accept="video/*" style="display:none">
+              </div>
+              <div class="url-input-row">
+                <input type="text" id="video-url-input" placeholder="或输入视频 URL（如 YouTube、微博等）">
+                <button class="btn btn-ghost" id="video-url-btn">加载</button>
+              </div>
+              <div class="file-info-row" id="video-file-info"></div>
+              <div class="btn-row" style="margin-top:12px;">
+                <button class="btn btn-primary" id="video-analyze-btn" disabled>🔍 开始验证</button>
+                <button class="btn btn-ghost" id="video-clear-btn">✕ 清除</button>
+              </div>
+            </div>
+            <div class="glass-card">
+              <div class="card-title">💡 验证说明</div>
+              <div style="font-size:13px; color:var(--text-secondary); line-height:1.8;">
+                <p>• <strong style="color:#e2e8f0;">帧一致性</strong>：检测帧间异常跳变</p>
+                <p>• <strong style="color:#e2e8f0;">Deepfake检测</strong>：识别人脸替换与合成</p>
+                <p>• <strong style="color:#e2e8f0;">音频同步</strong>：验证唇形与声音匹配</p>
+                <p>• <strong style="color:#e2e8f0;">剪辑痕迹</strong>：发现非自然剪接点</p>
+                <p>• <strong style="color:#e2e8f0;">元数据核验</strong>：验证拍摄设备与时间</p>
+              </div>
+            </div>
+          </div>
+          <div class="module-right">
+            <div class="progress-area" id="video-progress-area">
+              <div class="card-title">⚙️ 正在验证...</div>
+              <div class="progress-step-text" id="video-progress-text">初始化验证引擎...</div>
+              <div class="progress-bar-wrap"><div class="progress-bar" id="video-progress-bar"></div></div>
+              <div class="progress-pct" id="video-progress-pct">0%</div>
+            </div>
+            <div class="result-area glass-card" id="video-result-area">
+              <div class="result-header">
+                <canvas id="video-donut-chart" width="90" height="90"></canvas>
+                <div class="result-meta">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:28px; font-weight:800;" id="video-auth-score">--</span>
+                    <span style="font-size:13px; color:var(--text-secondary);">真实性评分</span>
+                    <span class="score-badge" id="video-auth-label"></span>
+                  </div>
+                  <div class="result-desc" id="video-overall-desc"></div>
+                </div>
+              </div>
+              <div class="section-divider"></div>
+              <div class="charts-duo">
+                <div class="chart-box">
+                  <div class="section-title">多维验证雷达图</div>
+                  <canvas id="video-radar-chart" width="200" height="200"></canvas>
+                </div>
+                <div>
+                  <div class="section-title">⏱️ 时间线标注</div>
+                  <div class="timeline-wrap" id="video-timeline"></div>
+                </div>
+              </div>
+              <div class="section-divider"></div>
+              <div class="section-title">⚠️ 可疑特征标注</div>
+              <div id="video-suspect-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content-area -->
+  </div><!-- /main-area -->
+</div><!-- /app-shell -->
+
+<div id="toast-container"></div>
+
+<script src="js/utils.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/imageDetect.js"></script>
+<script src="js/tweetAnalyze.js"></script>
+<script src="js/videoVerify.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // 实时时钟
+  function updateClock() {
+    const el = document.getElementById('clock');
+    if (el) el.textContent = new Date().toLocaleTimeString('zh-CN');
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // 图片预览：上传后隐藏占位符
+  const imgObs = new MutationObserver(() => {
+    const preview = document.getElementById('img-preview');
+    const placeholder = document.getElementById('img-drop-placeholder');
+    if (preview && placeholder) placeholder.style.display = preview.style.display === 'block' ? 'none' : '';
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    const p = document.getElementById('img-preview');
+    if (p) imgObs.observe(p, { attributes: true, attributeFilter: ['style'] });
+    const vp = document.getElementById('video-preview');
+    const vh = document.getElementById('video-drop-placeholder');
+    if (vp && vh) {
+      new MutationObserver(() => { vh.style.display = vp.style.display === 'block' ? 'none' : ''; })
+        .observe(vp, { attributes: true, attributeFilter: ['style'] });
+    }
+  });
+</script>
+</body>
+</html>

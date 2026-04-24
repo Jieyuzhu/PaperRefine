@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PaperRefine - 智能论文降重 & 降AI率工具</title>
+  <meta name="description" content="PaperRefine 提供中英文论文降重和降AI率服务，智能改写让论文轻松通过查重检测。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-effects"><div class="bg-orb"></div><div class="bg-orb"></div><div class="bg-orb"></div></div>
+
+  <!-- Auth Modal -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="auth-logo">✦</div>
+      <!-- Login Form -->
+      <div id="loginForm">
+        <h2>欢迎回来</h2>
+        <p class="auth-sub">登录以使用 PaperRefine</p>
+        <div class="form-group"><label>用户名 / 邮箱</label><input class="form-input" id="loginUsername" type="text" placeholder="请输入用户名或邮箱"></div>
+        <div class="form-group"><label>密码</label><input class="form-input" id="loginPassword" type="password" placeholder="请输入密码"></div>
+        <button class="btn-auth" id="btnLogin" onclick="handleLogin()">登 录</button>
+        <p class="auth-error" id="loginError"></p>
+        <p class="auth-switch">还没有账号？<a onclick="showRegister()">立即注册</a></p>
+      </div>
+      <!-- Register Form -->
+      <div id="registerForm" style="display:none">
+        <h2>创建账号</h2>
+        <p class="auth-sub">注册后即可使用所有功能</p>
+        <div class="form-group"><label>用户名</label><input class="form-input" id="regUsername" type="text" placeholder="请输入用户名"></div>
+        <div class="form-group"><label>邮箱</label><input class="form-input" id="regEmail" type="email" placeholder="请输入邮箱"></div>
+        <div class="form-group"><label>密码</label><input class="form-input" id="regPassword" type="password" placeholder="至少6位密码"></div>
+        <button class="btn-auth" id="btnRegister" onclick="handleRegister()">注 册</button>
+        <p class="auth-error" id="regError"></p>
+        <p class="auth-switch">已有账号？<a onclick="showLogin()">返回登录</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar" id="navbar">
+    <div class="logo"><div class="logo-icon">✦</div><div class="logo-text"><span>PaperRefine</span></div></div>
+    <div class="module-tabs" id="moduleTabs">
+      <button class="module-tab active" data-module="rewrite" id="tab-rewrite"><span>📝</span> 论文降重</button>
+      <button class="module-tab" data-module="antiai" id="tab-antiai"><span>🤖</span> 降AI率</button>
+    </div>
+    <div class="nav-right">
+      <div class="user-info"><div class="user-avatar" id="userAvatar">U</div><span class="user-name" id="userName">用户</span></div>
+      <button class="btn-logout" onclick="handleLogout()">退出</button>
+    </div>
+  </nav>
+
+  <!-- App Content (hidden until login) -->
+  <div class="app-content" id="appContent">
+    <section class="hero fade-in">
+      <div class="hero-badge"><span class="dot"></span> 在线智能改写</div>
+      <h1 id="heroTitle">智能论文降重工具</h1>
+      <p id="heroDesc">基于先进的自然语言处理算法，智能改写论文内容，有效降低查重率</p>
+    </section>
+
+    <main class="workspace">
+      <div class="control-bar fade-in">
+        <div class="control-group" id="langGroup">
+          <span class="control-label">🌐 语言</span>
+          <select class="lang-select" id="langSelect"><option value="zh">中文</option><option value="en">English</option></select>
+        </div>
+        <div class="control-group">
+          <span class="control-label">⚡ 改写强度</span>
+          <div class="intensity-slider">
+            <input type="range" class="slider-track" id="intensitySlider" min="1" max="3" value="2" step="1">
+            <span class="intensity-value" id="intensityValue">中</span>
+          </div>
+        </div>
+        <button class="btn-run" id="btnRun" onclick="startProcess()">
+          <span class="btn-text">🚀 开始改写</span><span class="spinner"></span>
+        </button>
+      </div>
+
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-bar-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+        <p class="progress-text" id="progressText">正在分析文本...</p>
+      </div>
+
+      <div class="editors fade-in">
+        <div class="editor-panel">
+          <div class="editor-header">
+            <div class="editor-title"><span>📄</span> 原文输入</div>
+            <div class="editor-actions">
+              <button class="editor-btn" onclick="clearInput()">🗑 清空</button>
+              <button class="editor-btn" onclick="pasteText()">📋 粘贴</button>
+            </div>
+          </div>
+          <textarea class="editor-textarea" id="inputText" placeholder="请在此粘贴或输入需要改写的论文内容...&#10;&#10;支持中文和英文文本，建议每次处理 500-2000 字效果最佳。"></textarea>
+          <div class="upload-area" id="uploadArea">
+            📎 点击或拖拽上传文件
+            <div class="file-types">
+              <span class="file-type-badge">.txt</span>
+              <span class="file-type-badge">.docx</span>
+              <span class="file-type-badge">.pdf</span>
+            </div>
+            <input type="file" id="fileInput" accept=".txt,.docx,.pdf">
+          </div>
+        </div>
+        <div class="editor-panel">
+          <div class="editor-header">
+            <div class="editor-title"><span>✨</span> 改写结果</div>
+            <div class="editor-actions">
+              <button class="editor-btn" id="btnCopy" onclick="copyOutput()">📋 复制</button>
+              <button class="editor-btn" onclick="exportTxt()">💾 导出</button>
+            </div>
+          </div>
+          <div class="output-content" id="outputContent">
+            <div class="output-placeholder"><span class="placeholder-icon">✨</span><p>改写结果将在这里显示</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-bar fade-in">
+        <div class="stat-card"><div class="stat-icon purple">📊</div><div class="stat-info"><span class="stat-label">原文字数</span><span class="stat-value purple" id="statOriginal">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon blue">📝</div><div class="stat-info"><span class="stat-label">改写后字数</span><span class="stat-value blue" id="statRewritten">0</span></div></div>
+        <div class="stat-card"><div class="stat-icon cyan">🔄</div><div class="stat-info"><span class="stat-label">改写率</span><span class="stat-value cyan" id="statRate">0%</span></div></div>
+        <div class="stat-card"><div class="stat-icon green">✅</div><div class="stat-info"><span class="stat-label">预估效果</span><span class="stat-value green" id="statEffect">--</span></div></div>
+      </div>
+
+      <!-- History -->
+      <div class="history-panel fade-in">
+        <div class="history-header" onclick="toggleHistory()">
+          <h3>📚 改写历史</h3>
+          <span class="history-toggle" id="historyToggle">展开 ▼</span>
+        </div>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">暂无历史记录</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <p>© 2026 <strong>PaperRefine</strong> — 智能论文改写工具</p>
+    <p class="footer-disclaimer">⚠️ 免责声明：本工具仅供学习和参考使用，请勿用于学术不端行为。</p>
+  </footer>
+
+  <script src="js/chinese.js"></script>
+  <script src="js/english.js"></script>
+  <script src="js/anti-ai.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
